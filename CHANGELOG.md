@@ -1,6 +1,6 @@
 # Changelog
 
-## [0.2.0] - unreleased
+## [0.2.0] - 2026-12-20
 
 **Install:** download `Pictray_0.2.0_x64-setup.exe` and run it, also over an older version (no administrator rights
 needed). Windows SmartScreen may warn because the installer is not signed: *More info → Run anyway*.
