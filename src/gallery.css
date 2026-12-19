@@ -22,9 +22,9 @@ button.rounded-full, a.rounded-full, .rounded-full:has(button, input), .rounded-
 html:root { --immich-ui-primary-500: @accent@; --immich-ui-light: @content@; }
 html:root.dark { --immich-ui-primary-500: @accent@; --immich-ui-light: @content@; }
 
-/* The content area has round corners on the left. The window behind it shows through. */
+/* The content area has round corners on the side of the navigation. The window behind it shows through. */
 html { background: transparent !important; }
-body { background: @content@ !important; border-radius: @radius-layer@ 0 0 @radius-layer@; overflow: clip; min-height: 100vh; }
+body { background: @content@ !important; border-radius: @page-corners@; overflow: clip; min-height: 100vh; }
 
 /* The page title looks like the one of our own pages, and everything starts on one line */
 #user-page-header { font: @title-weight@ @title-size@/@title-line@ @font-display@ !important; }

@@ -10,9 +10,9 @@ root.append(h("header", {}, headline, line), log, actions);
 let key = "";
 let running = new Map(); // photos that are developing right now
 
-const entry = (kind, time, title, sub, thumbs) =>
+const entry = (kind, time, title, sub, thumbs, isFile) =>
   h("li", { class: kind }, h("time", {}, time), h("span", { class: "mark" }),
-    h("div", {}, h("p", { class: "ds-ellipsis", title }, title), sub && h("p", { class: "ds-caption ds-muted" }, sub), thumbs?.length && h("div", { class: "thumbs" }, thumbs)));
+    h("div", {}, h("p", { class: isFile ? "ds-ellipsis path" : "sentence", dir: isFile && "ltr", title }, title), sub && h("p", { class: "ds-caption ds-muted" }, sub), thumbs?.length && h("div", { class: "thumbs" }, thumbs)));
 
 function draw(s) {
   setText(headline, s.headline);
@@ -27,22 +27,22 @@ function draw(s) {
     key = newKey;
     running = new Map(now.map((f) => [f.id, photo(f)]));
     const entries = [
-      ...now.map((f) => entry("is-now", T.now, f.name, null, [running.get(f.id)])),
-      offline && entry("is-wait", clock(Date.now()), T.lost, T.goesOn),
-      ...s.writing.slice(0, 1).map((f) => entry("is-wait", T.now, T.stillWriting(f.name), T.startsWhenDone)),
-      ...s.log.map((l) => entry("", shortTime(l.at), T.from(l.count, l.folder), null,
+      ...now.map((f) => entry("is-now", t("now"), f.name, null, [running.get(f.id)], true)),
+      offline && entry("is-wait", clock(Date.now()), t("connection_lost"), t("goes_on")),
+      ...s.writing.slice(0, 1).map((f) => entry("is-wait", t("now"), t("still_writing", { name: isolate(f.name) }), t("starts_when_done"))),
+      ...s.log.map((l) => entry("", shortTime(l.at), t("photos_from", { n: l.count, folder: isolate(l.folder) }), null,
         l.files.slice(0, 4).map((id) => photo({ id, name: "", state: "safe", progress: 1 })))),
     ].filter(Boolean).slice(0, 4);
     log.replaceChildren(...entries);
     log.hidden = !entries.length;
     actions.replaceChildren(
       ...[
-        s.status === "paused" ? button(T.resume, () => invoke("set_paused", { paused: false }))
-          : offline ? button(T.tryNow, () => invoke("try_now"))
-          : s.status === "key" ? button(T.enterKey, () => invoke("open_main", { page: "settings" }))
-          : s.status === "uploading" && button(T.pause, () => invoke("set_paused", { paused: true })),
-        iconButton("E713", T.settings, () => invoke("open_main", { page: "settings" })),
-        button(T.open, () => invoke("open_main", { page: null }), "last"),
+        s.status === "paused" ? button(t("resume"), () => invoke("set_paused", { paused: false }))
+          : offline ? button(t("try_now"), () => invoke("try_now"))
+          : s.status === "key" ? button(t("enter_key"), () => invoke("open_main", { page: "settings" }))
+          : s.status === "uploading" && button(t("pause"), () => invoke("set_paused", { paused: true })),
+        iconButton("E713", t("settings"), () => invoke("open_main", { page: "settings" })),
+        button(t("open"), () => invoke("open_main", { page: null }), "last"),
       ].filter(Boolean),
     );
   } else {

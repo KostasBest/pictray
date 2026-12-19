@@ -9,7 +9,8 @@
 // Starts the app with its own data folder and a DevTools port, goes through the setup like a user, checks
 // the most important features and cleans up: temporary user, stored key, files. Only talks to
 // http://localhost:2283, on purpose not configurable. Needs Node 22+. Quit Pictray first, the app only
-// allows a single instance.
+// allows a single instance. With PICTRAY_LANG=<code> everything runs in that language, without it the test also
+// changes the language in the settings.
 
 import { spawn, spawnSync } from "node:child_process";
 import { randomBytes } from "node:crypto";
@@ -217,6 +218,22 @@ try {
   await shell.eval("document.querySelector('[data-name=settings]').focus()");
   await shell.key("ArrowUp", "ArrowUp", 0, 38);
   check("Arrow keys move through the navigation", await shell.eval("document.activeElement.dataset.name === 'folders'"));
+
+  if (!process.env.PICTRAY_LANG) {
+    // Arabic turns everything around, so it finds the most mistakes. Afterwards the app has the language it started with.
+    const before = await shell.eval("[document.documentElement.lang, headline.textContent].join()");
+    const choose = (code) => shell.eval(`(() => { const s = document.querySelector("[data-focus=language]"); s.value = ${JSON.stringify(code)}; s.dispatchEvent(new Event("change")); })()`);
+    await choose("de");
+    const german = await shell.until("document.documentElement.lang === 'de' && headline.textContent === 'Alle Fotos gesichert' && search.placeholder === 'Fotos durchsuchen'", 3000);
+    await choose("ar");
+    const arabic = await shell.until("document.documentElement.dir === 'rtl' && document.querySelector('#nav').getBoundingClientRect().left > innerWidth / 2 && document.querySelector('#maximize').getBoundingClientRect().right < innerWidth / 2", 3000);
+    check("Another language takes effect at once", german && arabic);
+    await shell.eval("show('gallery')");
+    check("Immich's page fits from right to left", await shell.until("!gallery.plain") && (await gallery.until("window.__pictray.state === 'fits'")));
+    await shell.eval("show('settings')");
+    await choose("");
+    check("Back to the language of Windows", await shell.until(`[document.documentElement.lang, headline.textContent].join() === ${JSON.stringify(before)}`, 3000), before);
+  }
 
   await shell.eval("show('folders')");
   await shell.eval("document.querySelector('#page .ds-setting .ds-button').click()");

@@ -29,6 +29,7 @@
     "allow-set-account",
     "allow-get-settings",
     "allow-set-setting",
+    "allow-set-language",
     "allow-shell-start",
     "allow-shell-painted",
     "allow-set-layout",

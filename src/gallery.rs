@@ -3,6 +3,7 @@
 //! The page gets **no** rights in the app (there is no capability for the `gallery` webview). We talk to
 //! it in one direction only: run a script, read the result.
 
+use crate::i18n;
 use crate::theme::Theme;
 use std::collections::HashMap;
 use tauri::Url;
@@ -105,7 +106,16 @@ fn tokens(theme: &Theme) -> HashMap<String, String> {
 
 fn css(theme: &Theme) -> String {
     let mut css = CSS.to_string();
-    for (name, value) in tokens(theme) {
+    let mut tokens = tokens(theme);
+    let round = &tokens["radius-layer"];
+    // Immich's page has a language of its own. What counts here is where our navigation is.
+    let corners = if i18n::current().is_right_to_left() {
+        format!("0 {round} {round} 0")
+    } else {
+        format!("{round} 0 0 {round}")
+    };
+    tokens.insert("page-corners".into(), corners);
+    for (name, value) in tokens {
         css = css.replace(&format!("@{name}@"), &value);
     }
     css

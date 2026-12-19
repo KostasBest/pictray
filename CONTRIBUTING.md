@@ -1,6 +1,6 @@
 # Contributing
 
-Docs, code and commit messages are in English. Texts in the app are in English and German.
+Docs, code and commit messages are in English. The texts of the app are in [`locales/`](locales), see [Translations](#translations).
 
 ## Rules that do not change
 
@@ -58,9 +58,32 @@ Goes through the real app: setup, library, upload, keyboard, tray, restart. Quit
 | `src/window.rs` | Main window, setup, flyout. They only exist while they are open |
 | `src/frame.rs` | Snap layouts, system menu, corners |
 | `src/gallery.*` | Link rules for Immich's page and how it is adjusted |
+| `src/i18n.rs` | Which language, plural forms, numbers |
+| `locales/` | The texts, one file per language |
 | `src/theme.rs` | Windows version, accent color, light or dark |
 | `ui/` | Our own pages, plain HTML, CSS and JavaScript |
 | `capabilities/` | What each page may do. Keep in sync with `build.rs` |
+
+## Translations
+
+Except for English and German, the translations are machine-made. **Corrections by native speakers are very welcome**, also
+for a single word. Change the text in `locales/<code>.json` and open a pull request, or open an issue with the old and the
+new text. You do not need to build anything for that.
+
+- `en.json` is the reference. A text that is missing in another language appears in English.
+- Keep the names in braces, like `{name}`. They are replaced by a value and may stand anywhere in the sentence.
+- Texts that depend on a number have one text for each
+  [plural form](https://www.unicode.org/cldr/charts/latest/supplemental/language_plural_rules.html) of the language.
+- "Safe" means: the server has confirmed the photo. "Nothing is deleted" means nothing at all, neither on the PC nor on the
+  server. A translation must promise exactly that, not more and not less.
+- Use the words that Windows and Immich use in your language. Short texts have no period at the end, sentences in a
+  paragraph do. [More about the tone](design-system/writing.md).
+
+To see it: `cargo run` with `PICTRAY_LANG=<code>`. `cargo test` checks that no text, placeholder or plural form is missing.
+
+A new language needs a file in `locales/`, an entry in `LANGUAGES` in `src/i18n.rs` and, if Tauri
+[has it](https://github.com/tauri-apps/tauri/tree/dev/crates/tauri-bundler/src/bundle/windows/nsis/languages), its name
+under `nsis.languages` in `tauri.conf.json`.
 
 ## Switches for tests
 
@@ -70,7 +93,7 @@ Goes through the real app: setup, library, upload, keyboard, tray, restart. Quit
 | `PICTRAY_DEBUG_PORT` | DevTools port for all web pages |
 | `PICTRAY_OS=10` or `11` | Forces a look |
 | `PICTRAY_THEME=light` or `dark` | Forces a mode |
-| `PICTRAY_LANG=en` or `de` | Forces a language |
+| `PICTRAY_LANG=ar` | Forces a language: `en`, `zh`, `hi`, `es`, `ar`, `fr`, `bn`, `pt`, `ru`, `ur`, `id`, `de`, `ja` |
 | `PICTRAY_TEXT_SCALE=2` | Forces a text size |
 
 `pictray --flyout` opens the window at the tray icon of the running app, `pictray --quit` ends it.

@@ -52,7 +52,10 @@ starts out pale and gains color as it is uploaded.
 - **Made for the Windows you have:** it looks like Windows 11 on Windows 11 and like Windows 10 on Windows 10.
 - Follows your accent color, light or dark mode, text size and contrast theme.
 - **Your whole library in a window,** with navigation and search that fit in.
-- English, or German if Windows is set to German.
+- **Speaks your language:** English, 中文, हिन्दी, Español, العربية, Français, বাংলা, Português, Русский, اردو, Bahasa
+  Indonesia, Deutsch and 日本語. It follows Windows, or you choose one in the settings. Except for English and German, the
+  translations are made by a machine and nobody has read them who speaks the language at home. If something sounds odd,
+  [a correction is very welcome](CONTRIBUTING.md#translations).
 
 | Windows 11 | Windows 10 |
 |:---:|:---:|

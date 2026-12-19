@@ -1,6 +1,6 @@
-// Shared by all our pages: look, language, talking to the app, small helpers.
+// Shared by all our pages: look, talking to the app, small helpers. The language is in strings.js.
 
-const boot = window.__PICTRAY__ ?? { theme: { os: "11", theme: "light" }, lang: "en" };
+const boot = window.__PICTRAY__ ?? { theme: { os: "11", theme: "light" } };
 
 // ---------------------------------------------------------------- look
 function applyTheme(t) {
@@ -17,7 +17,6 @@ function applyTheme(t) {
 }
 let theme = boot.theme;
 applyTheme(theme);
-document.documentElement.lang = boot.lang;
 matchMedia("(forced-colors: active)").addEventListener("change", () => applyTheme(theme));
 
 // ---------------------------------------------------------------- the app
@@ -51,8 +50,10 @@ function h(tag, props = {}, ...children) {
   e.append(...children.flat().filter((c) => c != null && c !== false));
   return e;
 }
+/** Arrows that point in reading direction */
+const DIRECTED = new Set(["E72B", "E72D", "E8A7"]);
 const icon = (code, kind = "") =>
-  h("i", { class: `ds-icon ${kind}`, "aria-hidden": "true" }, String.fromCodePoint(parseInt(code, 16)));
+  h("i", { class: `ds-icon ${kind} ${DIRECTED.has(code) ? "flip" : ""}`, "aria-hidden": "true" }, String.fromCodePoint(parseInt(code, 16)));
 const button = (label, onclick, kind = "") => h("button", { class: `ds-button ${kind}`, type: "button", onclick }, label);
 const iconButton = (code, label, onclick, kind = "subtle", size = "") =>
   h("button", { class: `ds-button icon ${kind}`, type: "button", "aria-label": label, title: label, onclick }, icon(code, size));
@@ -76,7 +77,7 @@ function updatePhoto(e, item) {
   for (const s of ["waiting", "writing", "failed"]) e.classList.toggle(`is-${s}`, item.state === s);
   if (item.state === "uploading") e.style.setProperty("--develop", item.progress.toFixed(3));
   else e.style.removeProperty("--develop");
-  const label = `${item.name}: ${photoState(item)}`;
+  const label = t("photo_label", { name: isolate(item.name), state: photoState(item) });
   if (e.title !== label) {
     e.title = label;
     e.setAttribute("aria-label", label);

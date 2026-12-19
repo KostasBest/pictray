@@ -20,6 +20,7 @@ const COMMANDS: &[&str] = &[
     "finish_setup",
     "get_settings",
     "set_setting",
+    "set_language",
     "open_main",
     "close_flyout",
     "flyout_ready",

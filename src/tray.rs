@@ -1,14 +1,18 @@
 //! The icon in the taskbar. Its shape tells the state, its tooltip says it in words.
 
 use crate::engine::{Snapshot, Status};
-use crate::i18n::tr;
+use crate::i18n::{self, text};
 use crate::{App, theme, window};
 use std::sync::{Mutex, PoisonError};
 use tauri::image::Image;
 use tauri::menu::{Menu, MenuItem, PredefinedMenuItem};
 use tauri::tray::{MouseButton, MouseButtonState, TrayIconBuilder, TrayIconEvent};
 use tauri::{AppHandle, Manager, Wry};
-use windows::Win32::UI::WindowsAndMessaging::{GetSystemMetrics, SM_CXSMICON};
+use windows::Win32::Foundation::HWND;
+use windows::Win32::UI::WindowsAndMessaging::{
+    GWL_EXSTYLE, GetSystemMetrics, GetWindowLongPtrW, SM_CXSMICON, SetWindowLongPtrW,
+    WS_EX_LAYOUTRTL,
+};
 
 const ID: &str = "pictray";
 
@@ -49,6 +53,8 @@ type Shown = (Shape, bool, u32, String, bool);
 
 pub struct Tray {
     pause: MenuItem<Wry>,
+    /// The other entries, with the key of their text
+    items: Vec<(MenuItem<Wry>, &'static str)>,
     shown: Mutex<Option<Shown>>,
 }
 
@@ -64,12 +70,13 @@ fn shape(s: &Snapshot) -> Shape {
 }
 
 pub fn build(app: &AppHandle) -> tauri::Result<()> {
-    let item = |id: &str, text: &str| MenuItem::with_id(app, id, text, true, None::<&str>);
-    let open = item("open", tr("Open Pictray", "Pictray öffnen"))?;
-    let pause = item("pause", tr("Pause", "Pausieren"))?;
-    let folders = item("folders", tr("Watched folders", "Überwachte Ordner"))?;
-    let settings = item("settings", tr("Settings", "Einstellungen"))?;
-    let quit = item("quit", tr("Quit", "Beenden"))?;
+    // The id is also the key of the text.
+    let item = |id: &str| MenuItem::with_id(app, id, text(id), true, None::<&str>);
+    let open = item("open")?;
+    let pause = item("pause")?;
+    let folders = item("folders")?;
+    let settings = item("settings")?;
+    let quit = item("quit")?;
     let line = PredefinedMenuItem::separator(app)?;
     let line2 = PredefinedMenuItem::separator(app)?;
     let menu = Menu::with_items(
@@ -78,6 +85,12 @@ pub fn build(app: &AppHandle) -> tauri::Result<()> {
     )?;
     app.manage(Tray {
         pause,
+        items: vec![
+            (open, "open"),
+            (folders, "folders"),
+            (settings, "settings"),
+            (quit, "quit"),
+        ],
         shown: Mutex::new(None),
     });
     TrayIconBuilder::with_id(ID)
@@ -126,6 +139,7 @@ pub fn build(app: &AppHandle) -> tauri::Result<()> {
             }
         })
         .build(app)?;
+    mirror_menu(app);
     update(app);
     Ok(())
 }
@@ -141,6 +155,36 @@ pub fn open_flyout(app: &AppHandle) {
             rect.position.to_physical(1.0),
             rect.size.to_physical(1.0),
         );
+    }
+}
+
+pub fn language_changed(app: &AppHandle) {
+    if let Some(tray) = app.try_state::<Tray>() {
+        for (item, key) in &tray.items {
+            let _ = item.set_text(text(key));
+        }
+        // The tooltip and "Pause" as well
+        *tray.shown.lock().unwrap_or_else(PoisonError::into_inner) = None;
+    }
+    mirror_menu(app);
+    update(app);
+}
+
+/// A menu is laid out like the window that it belongs to. Here that is the invisible one of the icon.
+fn mirror_menu(app: &AppHandle) {
+    let right_to_left = i18n::current().is_right_to_left();
+    if let Some(icon) = app.tray_by_id(ID) {
+        let _ = icon.with_inner_tray_icon(move |icon| unsafe {
+            let hwnd = HWND(icon.window_handle());
+            let style = GetWindowLongPtrW(hwnd, GWL_EXSTYLE);
+            let bit = WS_EX_LAYOUTRTL.0 as isize;
+            let new = if right_to_left {
+                style | bit
+            } else {
+                style & !bit
+            };
+            SetWindowLongPtrW(hwnd, GWL_EXSTYLE, new);
+        });
     }
 }
 
@@ -169,10 +213,8 @@ pub fn update(app: &AppHandle) {
         let _ = icon.set_icon(Some(image));
     }
     let _ = icon.set_tooltip(Some(&new.3));
-    let _ = tray.pause.set_text(if paused {
-        tr("Resume", "Fortsetzen")
-    } else {
-        tr("Pause", "Pausieren")
-    });
+    let _ = tray
+        .pause
+        .set_text(text(if paused { "resume" } else { "pause" }));
     *shown = Some(new);
 }

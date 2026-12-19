@@ -1,5 +1,19 @@
 # Changelog
 
+## [0.2.0] - unreleased
+
+**Install:** download `Pictray_0.2.0_x64-setup.exe` and run it, also over an older version (no administrator rights
+needed). Windows SmartScreen may warn because the installer is not signed: *More info → Run anyway*.
+
+- Pictray speaks 13 languages: English, Chinese (simplified), Hindi, Spanish, Arabic, French, Bengali, Portuguese (Brazil),
+  Russian, Urdu, Indonesian, German and Japanese
+- It follows the display languages of Windows, or you choose one in the settings. The change takes effect at once
+- Windows, flyout and tray menu are mirrored for Arabic and Urdu
+- Numbers, dates and times follow the language
+- The installer speaks nine of these languages. In Hindi, Bengali, Urdu and Indonesian it is in English
+
+Except for English and German, the translations are machine-made. Corrections are welcome, see `CONTRIBUTING.md`.
+
 ## [0.1.0] - 2026-12-19
 
 **Install:** download `Pictray_0.1.0_x64-setup.exe` and run it (no administrator rights needed). Windows SmartScreen may

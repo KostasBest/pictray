@@ -5,6 +5,13 @@ html, body { height: 100%; margin: 0; overflow: hidden; cursor: default; user-se
 html[data-material="off"] body { background: var(--window); }
 input { user-select: text; cursor: text; }
 [hidden] { display: none !important; }
+/* What Windows itself uses for its controls. Without this, the browser takes the wider fonts for documents. */
+html[data-os]:lang(ja) { --cjk: "Yu Gothic UI"; }
+html[data-os]:lang(zh) { --cjk: "Microsoft YaHei UI"; }
+html[data-os]:is(:lang(ja), :lang(zh)) { --font: "Segoe UI Variable Text", "Segoe UI", var(--cjk), sans-serif; --font-small: "Segoe UI Variable Small", "Segoe UI", var(--cjk), sans-serif; --font-display: "Segoe UI Variable Display", "Segoe UI", var(--cjk), sans-serif; }
+html[data-os="10"]:is(:lang(ja), :lang(zh)) { --font: "Segoe UI", var(--cjk), sans-serif; --font-small: "Segoe UI", var(--cjk), sans-serif; --font-display: "Segoe UI", var(--cjk), sans-serif; }
+/* Paths and file names are written from left to right everywhere. Only their place follows the language. */
+[dir="rtl"] .path { text-align: right; }
 
 /* ---------------------------------------------------------------- main window */
 #window { height: 100%; }
@@ -23,6 +30,9 @@ html[data-material="off"] .ds-content, .ds-content { min-height: 0; }
 .ds-setting .actions { display: flex; gap: var(--space-1); flex: none; }
 .ds-setting .ds-progress { margin-top: var(--space-2); max-width: 320px; }
 
+select.ds-button { padding-inline-end: var(--space-1); max-width: 240px; }
+.ds-infobar .ds-strong { margin-inline-end: var(--space-1); }
+
 .ds-film h2 { font: 600 16px/22px var(--font); }
 .ds-film .ds-photo { animation: none; }
 .ds-photo:not(.is-failed, .is-writing) .no-picture ~ .badge { display: none; }
@@ -36,12 +46,17 @@ html[data-material="off"] .ds-content, .ds-content { min-height: 0; }
 .flyout-page .ds-flyout { margin: 0; width: 100vw; border-radius: 0; box-shadow: none; backdrop-filter: none; }
 .flyout-page[data-os="11"] .ds-flyout { border: 0; }
 .flyout-page[data-material="off"] .ds-flyout { background: var(--flyout); }
-.ds-log li { min-width: 0; }
+/* The column of the times is as wide as its longest entry: "now" is longer in French than in English. */
+.ds-log { display: grid; grid-template-columns: minmax(44px, max-content) 10px minmax(0, 1fr); column-gap: 10px; }
+.ds-log li { min-width: 0; grid-column: 1 / -1; grid-template-columns: subgrid; }
+.ds-log li:not(:last-child)::before { grid-column: 2; inset-inline-start: 4px; }
+.ds-log time { white-space: nowrap; }
+.ds-log .sentence, .ds-setting .text { overflow-wrap: anywhere; }
 .ds-log li > div { min-width: 0; }
 
 /* ---------------------------------------------------------------- setup */
 .setup { height: 100%; }
-.setup .ds-titlebar { padding-left: var(--space-3); }
+.setup .ds-titlebar { padding-inline-start: var(--space-3); }
 .setup main { flex: 1; min-height: 0; overflow: hidden auto; padding: var(--space-5) 90px 0; display: flex; flex-direction: column; gap: var(--space-4); scrollbar-width: thin; }
 .setup .lead { margin-top: -10px; }
 .setup .steps { display: grid; grid-template-columns: repeat(3, 1fr); gap: var(--space-2); padding: var(--space-3) 90px var(--space-4); flex: none; }

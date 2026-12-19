@@ -14,7 +14,7 @@ mod tray;
 mod window;
 
 use engine::{ApiError, Config, Engine, FolderError, KeyScope, Problem, Snapshot, Status};
-use i18n::{Lang, lang, tr};
+use i18n::{Language, text};
 use serde::Serialize;
 use std::io::Write;
 use std::net::IpAddr;
@@ -51,38 +51,24 @@ pub(crate) fn data_dir(app: &AppHandle) -> PathBuf {
 
 /// A short answer to "are my photos safe?"
 pub(crate) fn headline(s: &Snapshot) -> String {
-    headline_in(lang(), s)
+    headline_in(i18n::current(), s)
 }
 
-fn headline_in(lang: Lang, s: &Snapshot) -> String {
-    let de = lang == Lang::De;
-    let pick = |en: &str, german: &str| if de { german } else { en }.to_string();
-    let failed = || match (s.failed, de) {
-        (1, false) => "1 photo could not be uploaded".into(),
-        (n, false) => format!("{n} photos could not be uploaded"),
-        (1, true) => "1 Foto konnte nicht hochgeladen werden".into(),
-        (n, true) => format!("{n} Fotos konnten nicht hochgeladen werden"),
+fn headline_in(lang: &Language, s: &Snapshot) -> String {
+    let key = match s.status {
+        Status::SetUp => "not_set_up",
+        Status::Key => "key_invalid",
+        Status::Paused => "paused",
+        Status::Offline if s.open > 0 => "offline",
+        Status::Uploading => {
+            return lang.fill("progress", &[("done", s.done), ("total", s.total)]);
+        }
+        _ if s.failed > 0 => return lang.fill("failed_photos", &[("n", s.failed)]),
+        _ if s.folders.is_empty() => "no_folder",
+        _ if s.last_safe.is_none() => "no_photos",
+        _ => "all_safe",
     };
-    match s.status {
-        Status::SetUp => pick("Not set up yet", "Noch nicht eingerichtet"),
-        Status::Key => pick("The key was rejected", "Der Schlüssel wurde abgelehnt"),
-        Status::Paused => pick("Uploads are paused", "Uploads pausiert"),
-        Status::Offline if s.open > 0 => pick("Server not reachable", "Server nicht erreichbar"),
-        Status::Uploading => format!(
-            "{} {} {} {}",
-            s.done,
-            pick("of", "von"),
-            s.total,
-            pick("safe", "gesichert")
-        ),
-        _ if s.failed > 0 => failed(),
-        _ if s.folders.is_empty() => pick(
-            "No folder is being watched",
-            "Es wird kein Ordner überwacht",
-        ),
-        _ if s.last_safe.is_none() => pick("No photos yet", "Noch keine Fotos"),
-        _ => pick("All photos are safe", "Alle Fotos gesichert"),
-    }
+    lang.text(key)
 }
 
 // ---------------------------------------------------------------- commands for our own pages
@@ -293,6 +279,9 @@ async fn finish_setup(app: AppHandle, window: WebviewWindow) {
 
 #[derive(Serialize)]
 struct Settings {
+    /// `None` follows Windows.
+    language: Option<String>,
+    languages: Vec<i18n::Choice>,
     autostart: bool,
     film_hidden: bool,
     nav_compact: bool,
@@ -303,6 +292,8 @@ struct Settings {
 async fn get_settings(app: AppHandle) -> Settings {
     let on = |key| app.state::<App>().engine.setting(key).is_some();
     Settings {
+        language: app.state::<App>().engine.setting("language"),
+        languages: i18n::choices(),
         autostart: app.autolaunch().is_enabled().unwrap_or(false),
         film_hidden: on("film_hidden"),
         nav_compact: on("nav_compact"),
@@ -325,6 +316,22 @@ async fn set_setting(app: AppHandle, name: String, on: bool) -> Result<(), Strin
         }
         _ => Err("unknown setting".into()),
     }
+}
+
+/// `None` follows Windows again. Takes effect everywhere at once.
+#[tauri::command]
+async fn set_language(app: AppHandle, code: Option<String>) -> Result<(), ()> {
+    let code = match code {
+        Some(code) => Some(i18n::by_code(&code).ok_or(())?.code),
+        None => None,
+    };
+    app.state::<App>().engine.set_setting("language", code);
+    i18n::choose(code);
+    window::language_changed(&app);
+    let _ = app.emit_to("shell", "state", view(&app));
+    let handle = app.clone();
+    let _ = app.run_on_main_thread(move || tray::language_changed(&handle));
+    Ok(())
 }
 
 #[tauri::command]
@@ -449,14 +456,7 @@ async fn show_changes(app: AppHandle) {
         // Only the user can help here, so do not just sit quietly in the tray.
         let key_fine = engine.snapshot().status != Status::Key;
         if key_was_fine && !key_fine && app.get_window("main").is_none() {
-            notify(
-                &app,
-                tr("The key was rejected", "Der Schlüssel wurde abgelehnt"),
-                tr(
-                    "Uploads are paused until you enter a new one",
-                    "Uploads pausieren, bis du einen neuen eingibst",
-                ),
-            );
+            notify(&app, &text("key_invalid"), &text("key_invalid_text"));
         }
         key_was_fine = key_fine;
 
@@ -629,6 +629,7 @@ pub fn run() {
             finish_setup,
             get_settings,
             set_setting,
+            set_language,
             open_main,
             close_flyout,
             flyout_ready,
@@ -659,6 +660,7 @@ pub fn run() {
             let keys = Box::new(keys::CredentialManager::new(&target));
             let runtime = tauri::async_runtime::handle();
             let engine = Engine::start(Config::new(dir, keys), runtime.inner())?;
+            i18n::choose(engine.setting("language").as_deref());
             app.manage(App {
                 engine,
                 quitting: AtomicBool::new(false),
@@ -704,14 +706,7 @@ fn closing_hint(app: &AppHandle) {
     let state = app.state::<App>();
     if state.engine.setting("tray_hint").is_none() && !state.quitting.load(Ordering::SeqCst) {
         state.engine.set_setting("tray_hint", Some("1"));
-        notify(
-            app,
-            tr("Pictray keeps running", "Pictray läuft weiter"),
-            tr(
-                "New photos are still uploaded. You find Pictray next to the clock",
-                "Neue Fotos werden weiter hochgeladen. Du findest Pictray neben der Uhr",
-            ),
-        );
+        notify(app, &text("keeps_running"), &text("keeps_running_text"));
     }
 }
 
@@ -748,22 +743,27 @@ mod tests {
 
     #[test]
     fn headlines_match_the_writing_guide() {
-        let h = |l, s: &Snapshot| headline_in(l, s);
+        let h = |l, s: &Snapshot| headline_in(i18n::by_code(l).unwrap(), s);
         let up = snapshot(Status::Uploading, 14, 24, 0);
-        assert_eq!(h(Lang::En, &up), "14 of 38 safe");
-        assert_eq!(h(Lang::De, &up), "14 von 38 gesichert");
+        assert_eq!(h("en", &up), "14 of 38 safe");
+        assert_eq!(h("de", &up), "14 von 38 gesichert");
+        assert_eq!(h("bn", &up), "৩৮টির মধ্যে ১৪টি সুরক্ষিত");
         let idle = snapshot(Status::Idle, 38, 0, 0);
-        assert_eq!(h(Lang::En, &idle), "All photos are safe");
-        assert_eq!(h(Lang::De, &idle), "Alle Fotos gesichert");
+        assert_eq!(h("en", &idle), "All photos are safe");
+        assert_eq!(h("de", &idle), "Alle Fotos gesichert");
         let off = snapshot(Status::Offline, 1, 24, 0);
-        assert_eq!(h(Lang::De, &off), "Server nicht erreichbar");
+        assert_eq!(h("de", &off), "Server nicht erreichbar");
     }
 
     #[test]
     fn never_claims_safety_when_something_failed() {
-        for lang in [Lang::En, Lang::De] {
-            let text = headline_in(lang, &snapshot(Status::Idle, 35, 0, 3));
-            assert!(text.starts_with("3 "), "{text}");
+        for l in &i18n::LANGUAGES {
+            for failed in [1, 2, 3, 25] {
+                let text = headline_in(l, &snapshot(Status::Idle, 35, 0, failed));
+                let expected = l.fill("failed_photos", &[("n", failed)]);
+                assert_eq!(text, expected);
+                assert_ne!(text, l.text("all_safe"));
+            }
         }
     }
 

@@ -12,7 +12,7 @@
 
 use crate::frame::{self, SnapButton};
 use crate::gallery::{self, Link};
-use crate::i18n::lang;
+use crate::i18n;
 use crate::theme::{self, Theme};
 use crate::thumbs::Thumbs;
 use crate::{APP_NAME, App, data_dir};
@@ -54,7 +54,9 @@ pub struct Layout {
     right: i32,
     bottom: i32,
     visible: bool,
-    /// The maximize button: distance from the right edge, top, width, height
+    /// Right to left: the window buttons are on the left.
+    mirrored: bool,
+    /// The maximize button: distance from the edge that it keeps to, top, width, height
     maximize: [i32; 4],
 }
 
@@ -108,7 +110,8 @@ fn browser_args() -> String {
 
 /// Known before the first paint, so nothing flashes.
 fn boot_script(app: &AppHandle) -> String {
-    let boot = serde_json::json!({ "theme": theme::current(app), "lang": lang().code() });
+    let boot =
+        serde_json::json!({ "theme": theme::current(app), "words": i18n::current().for_page() });
     format!("window.__PICTRAY__ = {boot};")
 }
 
@@ -152,6 +155,15 @@ pub fn apply_theme(app: &AppHandle, theme: &Theme) {
         if let Some(w) = app.get_webview(label) {
             let _ = w.set_zoom(theme.text_scale);
         }
+    }
+    restyle_gallery(app);
+}
+
+/// The main window changes its words while it is open. The flyout is built again when it is needed.
+pub fn language_changed(app: &AppHandle) {
+    let _ = app.emit_to("shell", "language", i18n::current().for_page());
+    if let Some(w) = app.get_window("flyout") {
+        let _ = w.destroy();
     }
     restyle_gallery(app);
 }
@@ -288,8 +300,9 @@ pub fn relayout(window: &Window) {
         }
     }
     if let Some(snap) = &*lock(&state.snap) {
-        let [right, top, width, height] = l.maximize;
-        snap.place(w - right - width, top, width, height);
+        let [side, top, width, height] = l.maximize;
+        let x = if l.mirrored { side } else { w - side - width };
+        snap.place(x, top, width, height);
     }
 }
 
