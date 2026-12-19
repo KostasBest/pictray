@@ -1,0 +1,19 @@
+{
+  "$schema": "../gen/schemas/desktop-schema.json",
+  "identifier": "flyout",
+  "description": "Window at the tray icon (our own page).",
+  "webviews": [
+    "flyout"
+  ],
+  "permissions": [
+    "core:event:allow-listen",
+    "core:event:allow-unlisten",
+    "allow-get-state",
+    "allow-set-paused",
+    "allow-try-now",
+    "allow-show-in-folder",
+    "allow-open-main",
+    "allow-close-flyout",
+    "allow-flyout-ready"
+  ]
+}

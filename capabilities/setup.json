@@ -1,0 +1,25 @@
+{
+  "$schema": "../gen/schemas/desktop-schema.json",
+  "identifier": "setup",
+  "description": "First steps (our own page): find the server, check the key, choose folders.",
+  "webviews": [
+    "setup"
+  ],
+  "permissions": [
+    "core:event:allow-listen",
+    "core:event:allow-unlisten",
+    "core:window:allow-start-dragging",
+    "core:window:allow-minimize",
+    "core:window:allow-close",
+    "core:window:allow-show",
+    "core:window:allow-set-focus",
+    "allow-find-server",
+    "allow-check-key",
+    "allow-set-account",
+    "allow-suggest-folders",
+    "allow-pick-folder",
+    "allow-add-folder",
+    "allow-open-in-browser",
+    "allow-finish-setup"
+  ]
+}

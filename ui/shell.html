@@ -1,0 +1,36 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Pictray</title>
+<link rel="stylesheet" href="design-system/tokens.css">
+<link rel="stylesheet" href="design-system/components.css">
+<link rel="stylesheet" href="app.css">
+</head>
+<body>
+<div id="window" class="ds-window">
+  <header id="titlebar" class="ds-titlebar" data-tauri-drag-region></header>
+  <div id="shell" class="ds-shell">
+    <nav id="nav" class="ds-nav"></nav>
+    <main class="ds-content">
+      <div id="bar"></div>
+      <div id="header" class="ds-page-header" hidden></div>
+      <div id="slot"></div>
+      <div id="page" hidden></div>
+    </main>
+  </div>
+  <section id="film" class="ds-film">
+    <div>
+      <h2 id="headline" class="ds-num" role="status"></h2>
+      <p id="detail" class="ds-caption ds-muted ds-num"></p>
+    </div>
+    <div id="reel" class="reel"></div>
+    <div id="film-actions" class="actions"></div>
+  </section>
+</div>
+<script src="strings.js"></script>
+<script src="common.js"></script>
+<script src="shell.js"></script>
+</body>
+</html>

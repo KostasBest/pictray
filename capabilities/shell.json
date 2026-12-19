@@ -1,0 +1,43 @@
+{
+  "$schema": "../gen/schemas/desktop-schema.json",
+  "identifier": "shell",
+  "description": "Main window (our own page): everything the user can do there. Immich's page in the webview \"gallery\" has no capability on purpose.",
+  "webviews": [
+    "shell"
+  ],
+  "permissions": [
+    "core:event:allow-listen",
+    "core:event:allow-unlisten",
+    "core:window:allow-start-dragging",
+    "core:window:allow-minimize",
+    "core:window:allow-close",
+    "core:window:allow-internal-toggle-maximize",
+    "core:window:allow-toggle-maximize",
+    "core:window:allow-is-maximized",
+    "allow-get-state",
+    "allow-set-paused",
+    "allow-try-now",
+    "allow-get-problems",
+    "allow-retry-file",
+    "allow-skip-file",
+    "allow-show-in-folder",
+    "allow-pick-folder",
+    "allow-add-folder",
+    "allow-remove-folder",
+    "allow-find-server",
+    "allow-check-key",
+    "allow-set-account",
+    "allow-get-settings",
+    "allow-set-setting",
+    "allow-shell-start",
+    "allow-shell-painted",
+    "allow-set-layout",
+    "allow-gallery-go",
+    "allow-gallery-search",
+    "allow-gallery-back",
+    "allow-gallery-reload",
+    "allow-open-in-browser",
+    "allow-system-menu",
+    "allow-focus-gallery"
+  ]
+}

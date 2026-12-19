@@ -1,0 +1,90 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Pictray design system: Windows 11 and Windows 10</title>
+<link rel="stylesheet" href="tokens.css"><link rel="stylesheet" href="components.css">
+<style>
+/* page frame only, not part of the system */
+body { margin: 0; background: #0f1115; color: #e9ebee; font: 14px/20px "Segoe UI Variable Text", "Segoe UI", sans-serif; }
+.frame { position: sticky; top: 0; z-index: 9; background: #16191f; padding: 10px 24px; display: flex; gap: 10px 28px; flex-wrap: wrap; align-items: center; border-bottom: 1px solid #ffffff1a; }
+.frame b { font-weight: 600; } .frame button { font: inherit; color: #b5bcc7; background: none; border: 0; padding: 5px 10px; border-bottom: 2px solid transparent; } .frame button[aria-pressed=true] { color: #fff; border-color: #9cc2f5; }
+.frame .sw { width: 22px; height: 22px; padding: 0; border: 2px solid transparent; } .frame .sw[aria-pressed=true] { border-color: #fff; }
+.sec { padding: 28px 24px 8px; } .sec > h2 { font: 600 20px/28px "Segoe UI Variable Display", "Segoe UI"; margin: 0 0 2px; } .sec > p { margin: 0 0 14px; color: #aab2bf; max-width: 72ch; }
+.two { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; } .two.stack { grid-template-columns: 1fr; } @media (max-width: 1100px) { .two { grid-template-columns: 1fr; } }
+.panel { background: var(--window); padding: 20px; min-width: 0; overflow: hidden; } .panel > .tag { font: 12px/16px var(--font-small); color: var(--text-2); margin-bottom: 12px; display: block; }
+.r { display: flex; gap: 12px; flex-wrap: wrap; align-items: center; } .r + .r { margin-top: 14px; } .c { display: grid; gap: 12px; }
+.swatch { width: 92px; font: 11px/14px var(--font-small); } .swatch i { display: block; height: 40px; border: 1px solid var(--line); margin-bottom: 4px; border-radius: var(--radius-control); }
+.wall { padding: 18px; background: linear-gradient(150deg, #b9cfe6, #e9d9d2 60%, #8fa9c4); } [data-theme=dark] .wall, .wall[data-theme=dark] { background: linear-gradient(150deg, #16233a, #3c3350 60%, #0d1724); }
+.wall .ds-window { height: 720px; border: 1px solid var(--window-border); border-radius: var(--radius-window); background: var(--window); } .wall[data-os="11"][data-theme=light] .ds-window { background: linear-gradient(115deg, #e9eff7, #f3eff3 60%, #eaeff5); } .wall[data-os="11"][data-theme=dark] .ds-window { background: linear-gradient(115deg, #1b202a, #231f2b 60%, #1b2029); }
+.jr { display: flex; gap: var(--photo-gap); margin-bottom: var(--photo-gap); padding: 0 24px; } .jr .ds-photo { height: 148px; }
+</style>
+</head>
+<body>
+<div id="files" hidden>
+<img id="app-icon" src="assets/icon.svg" alt="">
+<img data-photo src="assets/sample/01.jpg" alt="">
+<img data-photo src="assets/sample/02.jpg" alt="">
+<img data-photo src="assets/sample/03.jpg" alt="">
+<img data-photo src="assets/sample/04.jpg" alt="">
+<img data-photo src="assets/sample/05.jpg" alt="">
+<img data-photo src="assets/sample/06.jpg" alt="">
+<img data-photo src="assets/sample/07.jpg" alt="">
+<img data-photo src="assets/sample/08.jpg" alt="">
+<img data-photo src="assets/sample/09.jpg" alt="">
+<img data-photo src="assets/sample/10.jpg" alt="">
+<img data-photo src="assets/sample/11.jpg" alt="">
+<img data-photo src="assets/sample/12.jpg" alt="">
+<img id="tray-idle-light" src="assets/tray-idle-light.svg" alt="">
+<img id="tray-idle-dark" src="assets/tray-idle-dark.svg" alt="">
+<img id="tray-uploading-light" src="assets/tray-uploading-light.svg" alt="">
+<img id="tray-uploading-dark" src="assets/tray-uploading-dark.svg" alt="">
+<img id="tray-paused-light" src="assets/tray-paused-light.svg" alt="">
+<img id="tray-paused-dark" src="assets/tray-paused-dark.svg" alt="">
+<img id="tray-offline-light" src="assets/tray-offline-light.svg" alt="">
+<img id="tray-offline-dark" src="assets/tray-offline-dark.svg" alt="">
+<img id="tray-error-light" src="assets/tray-error-light.svg" alt="">
+<img id="tray-error-dark" src="assets/tray-error-dark.svg" alt="">
+</div>
+<div class="frame" id="bar"></div><main id="out"></main>
+<script>
+// Images are real elements in the page, so previews that inline files find them
+const src = (id) => document.getElementById(id).src;
+const IMG = [...document.querySelectorAll("#files [data-photo]")].map((e) => e.src);
+const S = { theme: matchMedia("(prefers-color-scheme: dark)").matches ? "dark" : "light", accent: 0 };
+// light / dark value pairs. In the app they come from Windows (UISettings), see windows-integration.md
+const ACC = [["Pictray", "#1b4b8a", "#9cc2f5"], ["Blue", "#005fb8", "#60cdff"], ["Green", "#0f6b0f", "#6ccb5f"], ["Magenta", "#9a0089", "#ee9ae5"], ["Rust", "#a33f04", "#f7a072"]];
+const i = (c, k = "") => `<i class="ds-icon ${k}" aria-hidden="true">&#x${c};</i>`;
+const ph = (n, o = {}) => `<span class="ds-photo ${o.c || ""}" ${o.sel ? 'aria-selected="true"' : ""} style="${o.s || ""}${o.d != null ? `;--develop:${o.d}` : ""}"><img src="${IMG[n - 1]}" alt="">${o.b ? `<span class="badge">${i(o.b)}</span>` : ""}</span>`;
+const btn = (t, k = "", a = "") => `<button class="ds-button ${k}" ${a}>${t}</button>`;
+const nav = (c, t, n = "", on = "") => `<button class="ds-nav-item" aria-label="${t}" ${on ? 'aria-current="page"' : ""}>${i(c)}<span>${t}</span>${n ? `<span class="count ds-num">${n}</span>` : ""}</button>`;
+const logo = `<img src="${src("app-icon")}" width="18" height="18" alt="">`;
+const caps = `<div class="ds-caption-buttons"><button class="ds-caption-button" aria-label="Minimize">${i("E921")}</button><button class="ds-caption-button" aria-label="Maximize">${i("E922")}</button><button class="ds-caption-button close" aria-label="Close">${i("E8BB")}</button></div>`;
+const box = (inner) => `<span style="width:112px;height:84px;display:inline-block;position:relative">${inner}</span>`;
+const tile = (label, n, o) => `<div style="width:112px">${ph(n, { ...o, s: "width:112px;height:84px" })}<p class="ds-caption" style="margin-top:6px">${label}</p></div>`;
+const navpane = `<nav class="ds-nav" aria-label="Library"><button class="ds-nav-item" aria-label="Toggle navigation" data-toggle style="width:var(--nav-compact)">${i("E700")}</button>${nav("E91B", "Photos", "", 1)}${nav("E721", "Explore")}${nav("E707", "Map")}${nav("E716", "People")}${nav("EB51", "Favorites")}<p class="ds-nav-header">Collection</p>${nav("E8F1", "Albums", "12")}${nav("E72D", "Shared")}${nav("E7B8", "Archive")}${nav("E74D", "Trash")}<span class="ds-nav-fill"></span><hr class="ds-divider">${nav("E8B7", "Watched folders", "3")}${nav("E713", "Settings")}</nav>`;
+const film = `<div class="ds-film"><div><p class="ds-strong ds-num" style="font-size:16px;line-height:22px">14 of 38 safe</p><p class="ds-caption ds-muted">About 3 minutes left</p></div><div class="reel">${ph(7, { c: "is-waiting" })}${ph(8, { c: "is-waiting" })}${ph(5, { c: "is-current", d: .55 })}${ph(9)}${ph(2)}${ph(6)}</div><div class="actions">${btn("Pause")}${btn(i("E70D", "small"), "subtle icon", 'aria-label="Hide strip"')}</div></div>`;
+const SEC = [
+ ["Window", "The same markup in both. Resize the page or use the menu button to see the compact navigation.", () => `<div class="ds-window"><div class="ds-titlebar"><button class="ds-button subtle icon" aria-label="Back">${i("E72B")}</button><span class="app">${logo}Pictray</span><span class="drag"></span><div class="ds-search" role="search">${i("E721")}<input placeholder="Search photos" aria-label="Search photos"><kbd>Ctrl+F</kbd></div><span class="drag"></span>${caps}</div><div class="ds-shell">${navpane}<div class="ds-content"><div class="ds-page-header"><h1 class="ds-title">Photos</h1>${btn(i("E762") + "Select", "subtle")}${btn(i("E712"), "subtle icon", 'aria-label="More"')}</div><p class="ds-strong" style="padding:0 24px 8px">Saturday, December 19</p><div class="jr">${[1, 3, 4, 6].map((n, k) => ph(n, { s: `flex:${[1.5, 1, 1.4, 1.5][k]}` })).join("")}</div><div class="jr">${[7, 8, 2].map((n, k) => ph(n, { s: `flex:${[1.4, 1, 1.9][k]}` })).join("")}</div><div class="jr">${[9, 10, 11, 12].map((n, k) => ph(n, { s: `flex:${[1.5, 1.2, 1, 1.4][k]}` })).join("")}</div></div></div>${film}</div>`, "wall"],
+ ["The developing photo", "Our only signature element. The value comes from the real upload progress. A badge and a text always repeat the state, so it never depends on color.", () => `<div class="r">${tile("Waiting", 4, { c: "is-waiting" })}${tile("25 %", 4, { d: .25 })}${tile("60 %", 4, { d: .6 })}${tile("Safe", 4, {})}</div><div class="r">${tile("Selected", 9, { sel: 1 })}${tile("Still being written", 2, { c: "is-writing", b: "E916" })}${tile("Failed", 10, { c: "is-failed", b: "E783" })}${tile("Video", 12, { b: "E714" })}</div>`],
+ ["Tray flyout", "Windows 11: floats with a gap. Windows 10: sits flush in the corner.", () => `<div class="r" style="justify-content:flex-end"><section class="ds-flyout" aria-label="Uploads"><header><h2 class="ds-subtitle ds-num">14 of 38 safe</h2><p class="ds-muted">About 3 minutes left</p></header><ol class="ds-log body"><li class="is-now"><time>now</time><span class="mark"></span><div>DSC_0418.jpg<div class="thumbs">${ph(5, { d: .55 })}</div></div></li><li class="is-wait"><time>14:31</time><span class="mark"></span><div>Holiday.mp4 is still being written<p class="ds-caption ds-muted">Starts when the file is complete</p></div></li><li><time>14:32</time><span class="mark"></span><div>14 photos from Camera import<div class="thumbs">${[9, 2, 8, 7].map((n) => ph(n)).join("")}</div></div></li></ol><div class="ds-footer">${btn("Pause")}${btn(i("E713"), "subtle icon", 'aria-label="Settings"')}${btn("Open Pictray", "last")}</div></section></div>`, "wall"],
+ ["Buttons", "One accent button per view at most.", () => `<div class="r">${btn("Continue", "accent")}${btn("Pause")}${btn("Cancel", "subtle")}${btn(i("E710") + "Add folder")}${btn(i("E713"), "subtle icon", 'aria-label="Settings"')}<a class="ds-link" href="#">Create a key</a></div><div class="r">${btn("Continue", "accent", "disabled")}${btn("Pause", "", "disabled")}${btn("Cancel", "subtle", "disabled")}${btn("Keyboard focus", "is-focus")}</div>`],
+ ["Input", "Check addresses and keys while typing and say what was found.", () => `<div class="c" style="max-width:420px"><label class="ds-label"><span>Server address</span><span class="ds-field large"><input value="photos.home.lan:2283"></span></label><p class="ds-hint is-success">${i("E73E")}Found: Immich 4.0.0</p><label class="ds-label"><span>Upload key</span><span class="ds-field is-error"><input value="abc123" type="text"></span></label><p class="ds-hint is-error">${i("E783")}This key is not allowed to upload</p></div><div class="r"><label class="ds-check"><input type="checkbox" checked>Camera import</label><label class="ds-check"><input type="checkbox">Downloads</label><label class="ds-check"><input type="checkbox" checked disabled>Required</label></div><div class="r"><label class="ds-switch"><input type="checkbox" role="switch" checked>Start with Windows</label><label class="ds-switch"><input type="checkbox" role="switch">Only on this network</label></div>`],
+ ["Messages", "Cause first, then what happens next. Offer an action only if the user can do something.", () => `<div class="c"><div class="ds-infobar warning" role="status">${i("E7BA")}<p class="text"><span class="ds-strong">Server not reachable.</span> 24 photos are waiting. Next try in 20 seconds.</p>${btn("Try now")}</div><div class="ds-infobar error" role="alert">${i("E783")}<p class="text"><span class="ds-strong">The key was rejected.</span> Uploads are paused until you enter a new one.</p>${btn("Enter key")}</div><div class="ds-infobar success" role="status">${i("E73E")}<p class="text">All photos are safe. Last upload today at 14:32.</p></div><div class="ds-infobar" role="status">${i("E946")}<p class="text">Pictray keeps running in the tray when you close the window.</p></div></div>`],
+ ["Settings and folders", "", () => `<div class="ds-setting">${i("E8B7", "large")}<div class="text"><p>Camera import</p><p class="ds-caption ds-muted ds-ellipsis">D:\\Photos\\Import, 1,204 photos</p></div>${btn("Remove")}</div><div class="ds-setting">${i("E7E8", "large")}<div class="text"><p>Start with Windows</p><p class="ds-caption ds-muted">Opens quietly in the tray</p></div><label class="ds-switch"><input type="checkbox" role="switch" checked aria-label="Start with Windows"></label></div><div class="ds-setting">${i("E968", "large")}<div class="text"><p>Checking files</p><div class="ds-progress" style="margin-top:8px" role="progressbar" aria-label="Checking files" aria-valuenow="62" aria-valuemin="0" aria-valuemax="100"><i style="width:62%"></i></div></div><span class="ds-num ds-muted">62 %</span></div>`],
+ ["Menu, tooltip, dialog", "Shadows exist only here, because these surfaces really float above the window.", () => `<div class="r" style="align-items:flex-start"><div class="ds-menu" role="menu"><button role="menuitem">${i("E8A7")}Open in browser</button><button role="menuitem">${i("E8DA")}Show in folder<kbd>Ctrl+E</kbd></button><hr class="ds-divider"><button role="menuitem">${i("E72C")}Try again</button><button role="menuitem" disabled>${i("E769")}Pause</button></div><span class="ds-tooltip" role="tooltip">Hide strip</span></div><div class="r"><div class="ds-dialog" role="dialog" aria-label="Stop watching"><div class="body"><h2 class="ds-subtitle">Stop watching "Camera import"?</h2><p>New photos in this folder will no longer be uploaded. Nothing is deleted, on this PC or on the server.</p></div><div class="ds-footer">${btn("Stop watching", "accent")}${btn("Cancel")}</div></div></div>`],
+ ["Empty state", "", () => `<div class="ds-empty">${i("E8B7", "large")}<h2 class="ds-subtitle">No folder is being watched</h2><p class="ds-muted">Choose a folder and new photos in it go to your server.</p>${btn("Choose folder", "accent")}</div>`],
+ ["Type", "", (os) => `<p class="ds-title">Title, one per page</p><p class="ds-subtitle">Subtitle, flyouts and dialogs</p><p class="ds-strong">Strong body, groups and names</p><p>Body, everything else</p><p class="ds-caption ds-muted">Caption, secondary details</p><p class="ds-caption ds-muted" style="margin-top:10px">${os === "11" ? "Segoe UI Variable" : "Segoe UI"}</p>`],
+ ["Color", "Neutral surfaces, one accent, three status colors.", () => `<div class="r">${["window", "content", "flyout", "card", "control", "text", "text-2", "accent", "success", "warning", "error", "latent"].map((c) => `<span class="swatch"><i style="background:var(--${c})"></i>${c}</span>`).join("")}</div>`],
+ ["Tray icons", "The shape changes with the state, not only the color. Light icons for a dark taskbar, dark icons for a light one.", () => `<div class="r">${["idle", "uploading", "paused", "offline", "error"].map((k) => `<span style="width:72px;text-align:center" class="ds-caption"><img src="${src(`tray-${k}-${S.theme === "dark" ? "light" : "dark"}`)}" width="32" height="32" alt=""><br>${k}</span>`).join("")}${logo.replace(/18/g, "48")}</div>`],
+];
+function draw() {
+  const a = ACC[S.accent], acc = S.accent ? `--accent:${a[S.theme === "dark" ? 2 : 1]};--info:${a[S.theme === "dark" ? 2 : 1]}` : "";
+  document.getElementById("bar").innerHTML = `<b>Pictray design system</b><span>${["light", "dark"].map((t) => `<button data-theme-set="${t}" aria-pressed="${S.theme === t}">${t === "light" ? "Light" : "Dark"}</button>`).join("")}</span><span style="display:flex;gap:6px;align-items:center">Windows accent ${ACC.map((c, k) => `<button class="sw" data-acc="${k}" aria-label="${c[0]}" aria-pressed="${S.accent === k}" style="background:${c[S.theme === "dark" ? 2 : 1]}"></button>`).join("")}</span>`;
+  document.getElementById("out").innerHTML = SEC.map(([t, d, f, k]) => `<section class="sec"><h2>${t}</h2><p>${d}</p><div class="two ${t === "Window" ? "stack" : ""}">${["11", "10"].map((os) => `<div class="panel ${k || ""}" data-os="${os}" data-theme="${S.theme}" style="${acc}"><span class="tag">Windows ${os}</span>${f(os)}</div>`).join("")}</div></section>`).join("");
+}
+addEventListener("click", (e) => { const b = e.target.closest("button"); if (!b) return; if (b.dataset.themeSet) { S.theme = b.dataset.themeSet; draw(); } else if (b.dataset.acc) { S.accent = +b.dataset.acc; draw(); } else if ("toggle" in b.dataset) b.closest(".ds-shell").classList.toggle("is-compact"); });
+draw();
+</script>
+</body>
+</html>

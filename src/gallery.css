@@ -1,0 +1,33 @@
+/* Adjusts Immich's web page to the design system. Added by gallery.js, values by gallery.rs:
+   @name@ is the token --name of the current system and mode. */
+
+/* Pictray has its own navigation and search */
+header:has(> #dashboard-navbar), #sidebar { display: none !important; }
+div:has(> #sidebar) { grid-template-columns: minmax(0, 1fr) !important; }
+:root { --navbar-height: 0px !important; --navbar-height-md: 0px !important; }
+
+/* Font and corners of the system */
+:root, :host {
+  --font-sans: @font@;
+  --radius-xs: @radius-small@; --radius-sm: @radius-control@; --radius-md: @radius-control@; --radius-lg: @radius-control@;
+  --radius-xl: @radius-control@; --radius-2xl: @radius-control@; --radius-3xl: @radius-layer@;
+}
+body, button, input, select, textarea { font-family: @font@ !important; }
+
+/* No pills. Round pictures of people stay round. */
+button.rounded-full, a.rounded-full, .rounded-full:has(button, input), .rounded-full:has(button, input) > span { border-radius: @radius-control@ !important; }
+[data-asset], [data-asset] img { border-radius: @radius-photo@; }
+
+/* Page background and accent color */
+html:root { --immich-ui-primary-500: @accent@; --immich-ui-light: @content@; }
+html:root.dark { --immich-ui-primary-500: @accent@; --immich-ui-light: @content@; }
+
+/* The content area has round corners on the left. The window behind it shows through. */
+html { background: transparent !important; }
+body { background: @content@ !important; border-radius: @radius-layer@ 0 0 @radius-layer@; overflow: clip; min-height: 100vh; }
+
+/* The page title looks like the one of our own pages, and everything starts on one line */
+#user-page-header { font: @title-weight@ @title-size@/@title-line@ @font-display@ !important; }
+main > div:has(#user-page-header) { border-bottom: 0 !important; padding-inline: @space-5@ @space-4@ !important; }
+main:has(#user-page-header) > .immich-scrollbar:not(:has(#asset-grid)) { padding-inline: @space-5@ !important; }
+#asset-grid { margin-inline-start: @space-4@ !important; }

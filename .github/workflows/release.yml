@@ -1,0 +1,63 @@
+name: Release
+
+# Push a tag "vX.Y.Z" -> build the installer and create a DRAFT release.
+# Nothing is published until you publish the draft on GitHub.
+# "Run workflow" (manual) only builds the installer as an artifact, without a release.
+on:
+  push:
+    tags: ["v*"]
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  build:
+    name: Windows installer
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Check versions (tag = Cargo.toml = tauri.conf.json)
+        shell: pwsh
+        run: |
+          $cargo = (Select-String -Path Cargo.toml -Pattern '^version = "(.+)"').Matches[0].Groups[1].Value
+          $conf = (Get-Content tauri.conf.json -Raw | ConvertFrom-Json).version
+          if ($cargo -ne $conf) { throw "Cargo.toml ($cargo) and tauri.conf.json ($conf) have different versions" }
+          if ("${{ github.ref_type }}" -eq "tag") {
+            $tag = "${{ github.ref_name }}".TrimStart("v")
+            if ($tag -ne $cargo) { throw "Tag v$tag does not match version $cargo" }
+          }
+          "VERSION=$cargo" | Out-File -FilePath $env:GITHUB_ENV -Append -Encoding utf8
+
+      - uses: dtolnay/rust-toolchain@stable
+
+      - uses: Swatinem/rust-cache@v2
+
+      - name: Build installer (without local paths in the binary)
+        run: powershell -ExecutionPolicy Bypass -File tools/build-release.ps1
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: Pictray_${{ env.VERSION }}_x64-setup
+          path: target/release/bundle/nsis/*.exe
+          if-no-files-found: error
+
+      - name: Release notes from CHANGELOG.md
+        if: github.ref_type == 'tag'
+        shell: pwsh
+        run: |
+          $text = Get-Content CHANGELOG.md -Raw
+          $v = [regex]::Escape($env:VERSION)
+          $m = [regex]::Match($text, "(?ms)^## \[$v\][^\n]*\n(.*?)(?=^## \[|\z)")
+          if (-not $m.Success) { throw "No section '## [$env:VERSION]' in CHANGELOG.md" }
+          $m.Groups[1].Value.Trim() | Out-File release-notes.md -Encoding utf8
+
+      - name: Create draft release
+        if: github.ref_type == 'tag'
+        uses: softprops/action-gh-release@v2
+        with:
+          draft: true
+          name: Pictray ${{ env.VERSION }}
+          body_path: release-notes.md
+          files: target/release/bundle/nsis/*.exe
