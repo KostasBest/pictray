@@ -1,6 +1,6 @@
 # Changelog
 
-## [0.2.1] - unreleased
+## [0.2.1] - 2026-12-20
 
 **Install:** download `Pictray_0.2.1_x64-setup.exe`, or `Pictray_0.2.1_arm64-setup.exe` for a PC with an ARM processor
 like Snapdragon, and run it, also over an older version (no administrator rights needed). Windows SmartScreen may warn
