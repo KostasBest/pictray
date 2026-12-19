@@ -1,6 +1,6 @@
 [package]
 name = "pictray"
-version = "0.2.0"
+version = "0.2.1"
 edition = "2024"
 description = "Unofficial desktop client for Immich on Windows: folder backup and your library in one window"
 license = "MIT"

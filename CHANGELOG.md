@@ -1,5 +1,16 @@
 # Changelog
 
+## [0.2.1] - unreleased
+
+**Install:** download `Pictray_0.2.1_x64-setup.exe`, or `Pictray_0.2.1_arm64-setup.exe` for a PC with an ARM processor
+like Snapdragon, and run it, also over an older version (no administrator rights needed). Windows SmartScreen may warn
+because the installer is not signed: *More info → Run anyway*.
+
+- New: a version for Windows on ARM. The x64 version needed emulation there
+
+It starts on an ARM64 machine in our automatic test, but nobody has used it on a real ARM PC yet. If you do, tell us how it
+goes.
+
 ## [0.2.0] - 2026-12-20
 
 **Install:** download `Pictray_0.2.0_x64-setup.exe` and run it, also over an older version (no administrator rights

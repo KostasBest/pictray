@@ -1,20 +1,25 @@
 name: Release
 
-# Push a tag "vX.Y.Z" -> build the installer and create a DRAFT release.
+# Push a tag "vX.Y.Z" -> build the installers (x64 and ARM64) and create a DRAFT release.
 # Nothing is published until you publish the draft on GitHub.
-# "Run workflow" (manual) only builds the installer as an artifact, without a release.
+# "Run workflow" (manual) only builds the installers as artifacts, without a release.
 on:
   push:
     tags: ["v*"]
   workflow_dispatch:
 
 permissions:
-  contents: write
+  contents: read
 
 jobs:
   build:
-    name: Windows installer
-    runs-on: windows-latest
+    name: Installer ${{ matrix.arch }}
+    strategy:
+      matrix:
+        include:
+          - { arch: x64, os: windows-latest, host: x86_64-pc-windows-msvc }
+          - { arch: arm64, os: windows-11-arm, host: aarch64-pc-windows-msvc }
+    runs-on: ${{ matrix.os }}
     steps:
       - uses: actions/checkout@v4
 
@@ -31,33 +36,69 @@ jobs:
           "VERSION=$cargo" | Out-File -FilePath $env:GITHUB_ENV -Append -Encoding utf8
 
       - uses: dtolnay/rust-toolchain@stable
+        with:
+          toolchain: stable-${{ matrix.host }}
 
       - uses: Swatinem/rust-cache@v2
 
       - name: Build installer (without local paths in the binary)
         run: powershell -ExecutionPolicy Bypass -File tools/build-release.ps1
 
-      - uses: actions/upload-artifact@v4
-        with:
-          name: Pictray_${{ env.VERSION }}_x64-setup
-          path: target/release/bundle/nsis/*.exe
-          if-no-files-found: error
-
-      - name: Release notes from CHANGELOG.md
-        if: github.ref_type == 'tag'
+      # Installs for real, so that a broken installer never gets as far as a draft.
+      - name: Install, start, uninstall
         shell: pwsh
         run: |
+          $setup = "target/release/bundle/nsis/Pictray_${env:VERSION}_${{ matrix.arch }}-setup.exe"
+          $p = Start-Process $setup -ArgumentList "/S" -Wait -PassThru
+          if ($p.ExitCode -ne 0) { throw "Installer ended with $($p.ExitCode)" }
+          $folder = "$env:LOCALAPPDATA\Pictray"
+          node tools/smoke-test.mjs --start-only --arch ${{ matrix.arch }} --exe "$folder\pictray.exe"
+          if ($LASTEXITCODE -ne 0) { exit 1 }
+          # _?= keeps the uninstaller in its folder, so that -Wait really waits.
+          $p = Start-Process "$folder\uninstall.exe" -ArgumentList "/S", "_?=$folder" -Wait -PassThru
+          if ($p.ExitCode -ne 0) { throw "Uninstaller ended with $($p.ExitCode)" }
+          if (Test-Path "$folder\pictray.exe") { throw "pictray.exe is still there after uninstalling" }
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: Pictray_${{ env.VERSION }}_${{ matrix.arch }}-setup
+          path: target/release/bundle/nsis/Pictray_${{ env.VERSION }}_${{ matrix.arch }}-setup.exe
+          if-no-files-found: error
+
+  # One job for both installers, otherwise two drafts could be created at the same time.
+  draft:
+    name: Draft release
+    if: github.ref_type == 'tag'
+    needs: build
+    runs-on: windows-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/download-artifact@v4
+        with:
+          path: installers
+          merge-multiple: true
+
+      - name: Release notes from CHANGELOG.md
+        shell: pwsh
+        run: |
+          $version = "${{ github.ref_name }}".TrimStart("v")
+          "VERSION=$version" | Out-File -FilePath $env:GITHUB_ENV -Append -Encoding utf8
           $text = Get-Content CHANGELOG.md -Raw
-          $v = [regex]::Escape($env:VERSION)
+          $v = [regex]::Escape($version)
           $m = [regex]::Match($text, "(?ms)^## \[$v\][^\n]*\n(.*?)(?=^## \[|\z)")
-          if (-not $m.Success) { throw "No section '## [$env:VERSION]' in CHANGELOG.md" }
+          if (-not $m.Success) { throw "No section '## [$version]' in CHANGELOG.md" }
           $m.Groups[1].Value.Trim() | Out-File release-notes.md -Encoding utf8
 
       - name: Create draft release
-        if: github.ref_type == 'tag'
         uses: softprops/action-gh-release@v2
         with:
           draft: true
           name: Pictray ${{ env.VERSION }}
           body_path: release-notes.md
-          files: target/release/bundle/nsis/*.exe
+          fail_on_unmatched_files: true
+          files: |
+            installers/Pictray_${{ env.VERSION }}_x64-setup.exe
+            installers/Pictray_${{ env.VERSION }}_arm64-setup.exe

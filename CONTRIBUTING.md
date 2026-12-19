@@ -46,6 +46,9 @@ node tools/smoke-test.mjs --env <file>
 
 Goes through the real app: setup, library, upload, keyboard, tray, restart. Quit a running Pictray first.
 
+With `--start-only` instead of `--env <file>` it needs no server and only checks that the app starts, shows its window,
+reaches the network and quits. GitHub runs this on x64 and ARM64.
+
 ## Where things are
 
 | Path | What |
@@ -102,4 +105,5 @@ under `nsis.languages` in `tauri.conf.json`.
 
 1. Raise the version in `Cargo.toml` and `tauri.conf.json` and describe it in `CHANGELOG.md`.
 2. Run all checks above.
-3. Push a tag `vX.Y.Z`. GitHub builds the installer and creates a draft release.
+3. Push a tag `vX.Y.Z`. GitHub builds the installers for x64 and ARM64, installs, starts and uninstalls each of them, and
+   creates a draft release. *Run workflow* does the same without a release.

@@ -67,10 +67,11 @@ starts out pale and gains color as it is uploaded.
 
 ## Setup
 
-You need **Windows 10 or 11** and an **Immich server**.
+You need **Windows 10 or 11** (64-bit) and an **Immich server**.
 
 1. Get the installer from [**Releases**](https://github.com/KostasBest/pictray/releases) and run it. No administrator
-   rights needed.
+   rights needed. Take the one that ends with `x64-setup.exe`, or `arm64-setup.exe` for a PC with an ARM processor like
+   Snapdragon. Not sure? *Windows Settings → System → About → System type*.
 2. Pictray asks three questions:
    - **Where is your server?** The address you also use in the browser.
    - **May it upload?** Create an API key in Immich under *Account settings → API keys* and allow only `asset.upload`.
@@ -132,6 +133,7 @@ No, Pictray is for Windows only.
 
 - Tested with Immich 4.0.0. It also sends the fields that versions before 3 ask for, but was not tested with them.
 - The Windows 10 look was only tested on Windows 11 so far. If you run a real Windows 10, we would love to hear from you.
+- The ARM64 version is built and started automatically, but nobody has used it on a real ARM PC yet. Tell us how it goes.
 - Signing in with Google does not work inside an app window, Google blocks that. Use a password or another provider.
 - If an Immich update changes its page a lot, Pictray shows the page untouched instead of a broken mix.
 

@@ -2,9 +2,12 @@
 //
 //   cargo build
 //   node tools/smoke-test.mjs --env <file> [--exe <path>]
+//   node tools/smoke-test.mjs --start-only [--exe <path>] [--arch x64|arm64]
 //
-// --env  file with TEST_EMAIL and TEST_PASSWORD of an admin account on the local test server
-// --exe  another exe, for example the release build
+// --env         file with TEST_EMAIL and TEST_PASSWORD of an admin account on the local test server
+// --exe         another exe, for example the release build
+// --start-only  without a server: does the app start, show its window, reach the network and quit? For CI
+// --arch        with --start-only: the exe must be built for this processor
 //
 // Starts the app with its own data folder and a DevTools port, goes through the setup like a user, checks
 // the most important features and cleans up: temporary user, stored key, files. Only talks to
@@ -54,7 +57,8 @@ async function api(method, route, json, headers = {}) {
   return text ? JSON.parse(text) : null;
 }
 const login = async (email, password) => ({ authorization: `Bearer ${(await api("POST", "/auth/login", { email, password })).accessToken}` });
-const env = Object.fromEntries(
+const START_ONLY = process.argv.includes("--start-only");
+const env = START_ONLY ? {} : Object.fromEntries(
   fs.readFileSync(arg("--env") ?? "", "utf8").split(/\r?\n/).filter((l) => l.includes("=")).map((l) => [l.slice(0, l.indexOf("=")), l.slice(l.indexOf("=") + 1)]),
 );
 
@@ -146,8 +150,29 @@ if (await portInUse()) {
   process.exit(2);
 }
 
+/** The processor an exe is built for, from its PE header. */
+const architecture = (file) => {
+  const b = fs.readFileSync(file);
+  return { 0x8664: "x64", 0xaa64: "arm64", 0x14c: "x86" }[b.readUInt16LE(b.readUInt32LE(0x3c) + 4)] ?? "unknown";
+};
+
 let admin, user;
-try {
+test: try {
+  if (START_ONLY) {
+    const built = architecture(exe);
+    check("Built for the right processor", built === (arg("--arch") ?? built), `${built}, this PC: ${os.machine()}`);
+    start();
+    const setup = await Page.find("setup.html", 60000);
+    check("Setup appears", await setup.until("document.querySelector('#server')?.offsetHeight > 0", 30000), await setup.eval("document.querySelector('h1, h2')?.innerText"));
+    await setup.type("#server", "localhost:1");
+    check("Wrong address is explained", await setup.until("document.querySelector('.ds-hint.is-error') && document.querySelector('#footer .accent').disabled", 30000));
+    setup.close();
+    tell("--quit");
+    check("Quit", await until(() => child.exitCode !== null, 15000), `exit code ${child.exitCode}`);
+    check("No errors in our pages", !errors.length, [...new Set(errors)].join(" | "));
+    break test;
+  }
+
   admin = await login(env.TEST_EMAIL, env.TEST_PASSWORD);
   const account = { email: `pictray-${randomBytes(4).toString("hex")}@example.org`, password: randomBytes(16).toString("hex") };
   user = await api("POST", "/admin/users", { ...account, name: "Pictray test" }, admin);
@@ -303,7 +328,7 @@ try {
     if (!(await until(() => child.exitCode !== null, 8000))) spawnSync("taskkill", ["/PID", String(child.pid), "/T", "/F"]);
   }
   await until(async () => !(await portInUse()), 15000);
-  if (!removeKey()) console.log("note: no stored key found to remove");
+  if (!removeKey() && !START_ONLY) console.log("note: no stored key found to remove");
   if (user) await api("DELETE", `/admin/users/${user.id}`, { force: true }, admin);
   for (let i = 0; i < 20 && fs.existsSync(root); i++) {
     try { fs.rmSync(root, { recursive: true, force: true }); } catch { await sleep(500); }
