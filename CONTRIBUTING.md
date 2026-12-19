@@ -70,6 +70,7 @@ Goes through the real app: setup, library, upload, keyboard, tray, restart. Quit
 | `PICTRAY_DEBUG_PORT` | DevTools port for all web pages |
 | `PICTRAY_OS=10` or `11` | Forces a look |
 | `PICTRAY_THEME=light` or `dark` | Forces a mode |
+| `PICTRAY_LANG=en` or `de` | Forces a language |
 | `PICTRAY_TEXT_SCALE=2` | Forces a text size |
 
 `pictray --flyout` opens the window at the tray icon of the running app, `pictray --quit` ends it.

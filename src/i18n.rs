@@ -33,6 +33,12 @@ pub fn tr(en: &'static str, de: &'static str) -> &'static str {
 
 #[cfg(windows)]
 fn detect() -> Lang {
+    // For tests and screenshots, like PICTRAY_OS and PICTRAY_THEME
+    match std::env::var("PICTRAY_LANG").as_deref() {
+        Ok("en") => return Lang::En,
+        Ok("de") => return Lang::De,
+        _ => {}
+    }
     const LANG_GERMAN: u16 = 0x07;
     // Primary language id = lower 10 bits of the LANGID.
     let id = unsafe { windows::Win32::Globalization::GetUserDefaultUILanguage() };
