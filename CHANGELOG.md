@@ -1,6 +1,9 @@
 # Changelog
 
-## [0.1.0] - unreleased
+## [0.1.0] - 2026-12-19
+
+**Install:** download `Pictray_0.1.0_x64-setup.exe` and run it (no administrator rights needed). Windows SmartScreen may
+warn because the installer is not signed: *More info → Run anyway*. You need Windows 10 or 11 and your own Immich server.
 
 First version.
 
